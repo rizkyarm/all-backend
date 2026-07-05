@@ -22,7 +22,20 @@ export class NotificationsService {
     this.logger.log(`Adding welcome email job to queue for: ${payload.email}`);
 
     // Add job to the background queue
+    const jobId = `welcome:${payload.email}`;
+
+    try {
+      const existing = await this.notificationsQueue.getJob(jobId);
+      if (existing) {
+        this.logger.log(`Welcome notification job already exists for ${payload.email}, skipping enqueue`);
+        return;
+      }
+    } catch (err) {
+      this.logger.warn(`Failed to check existing notification job for ${payload.email}: ${err}`);
+    }
+
     await this.notificationsQueue.add('welcome-email', payload, {
+      jobId,
       attempts: 3, // Retry up to 3 times if it fails
       backoff: {
         type: 'exponential',
