@@ -68,13 +68,17 @@ export class AuthService {
     const tokens = await this.generateTokens(user.id, user.email, user.role);
     await this.storeRefreshToken(user.id, tokens.refreshToken);
 
-    // Queue Welcome Email (Non-blocking)
-    await this.emailQueue.addWelcomeEmailJob({
-      to: user.email,
-      subject: 'Welcome to our platform!',
-      template: 'welcome',
-      context: { name: user.name || 'User' },
-    });
+    // Queue Welcome Email (Non-blocking, safe-fail)
+    try {
+      await this.emailQueue.addWelcomeEmailJob({
+        to: user.email,
+        subject: 'Welcome to our platform!',
+        template: 'welcome',
+        context: { name: user.name || 'User' },
+      });
+    } catch (err) {
+      this.logger.warn(`Failed to queue welcome email (degraded mode): ${err}`);
+    }
 
     this.logger.log(`User registered: ${user.email}`);
 

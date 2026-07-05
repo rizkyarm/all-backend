@@ -77,8 +77,17 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       port,
       password,
       ...(tls ? { tls: {} } : {}),
-      retryStrategy: (times) => Math.min(times * 50, 2000),
+      // Stop retrying after 5 attempts to avoid hammering Upstash when limit is reached
+      retryStrategy: (times) => {
+        if (times > 5) {
+          this.logger.warn('Redis retry limit reached (5 attempts). Giving up to conserve Upstash quota.');
+          return null; // Stop retrying
+        }
+        return Math.min(times * 50, 2000);
+      },
       maxRetriesPerRequest: null, // Required by BullMQ
+      // Disable lazy connect so we don't hammer Upstash on startup
+      lazyConnect: true,
     });
   }
 
@@ -99,41 +108,68 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * Blacklist a refresh token in Redis with TTL (seconds).
+   * Safe-fail: returns without error if Redis is unavailable.
    */
   async blacklistToken(token: string, ttlSeconds: number): Promise<void> {
-    await this.client.set(`bl:${token}`, '1', 'EX', ttlSeconds);
+    try {
+      await this.client.set(`bl:${token}`, '1', 'EX', ttlSeconds);
+    } catch (err) {
+      this.logger.warn(`Redis blacklistToken failed (degraded mode): ${err}`);
+    }
   }
 
   /**
    * Check if a refresh token is blacklisted.
+   * Safe-fail: returns false if Redis is unavailable.
    */
   async isTokenBlacklisted(token: string): Promise<boolean> {
-    const result = await this.client.get(`bl:${token}`);
-    return result !== null;
+    try {
+      const result = await this.client.get(`bl:${token}`);
+      return result !== null;
+    } catch (err) {
+      this.logger.warn(`Redis isTokenBlacklisted failed (degraded mode): ${err}`);
+      return false;
+    }
   }
 
   /**
    * Generic set with TTL.
+   * Safe-fail: returns without error if Redis is unavailable.
    */
   async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
-    if (ttlSeconds) {
-      await this.client.set(key, value, 'EX', ttlSeconds);
-    } else {
-      await this.client.set(key, value);
+    try {
+      if (ttlSeconds) {
+        await this.client.set(key, value, 'EX', ttlSeconds);
+      } else {
+        await this.client.set(key, value);
+      }
+    } catch (err) {
+      this.logger.warn(`Redis set failed (degraded mode): ${err}`);
     }
   }
 
   /**
    * Generic get.
+   * Safe-fail: returns null if Redis is unavailable.
    */
   async get(key: string): Promise<string | null> {
-    return this.client.get(key);
+    try {
+      return await this.client.get(key);
+    } catch (err) {
+      this.logger.warn(`Redis get failed (degraded mode): ${err}`);
+      return null;
+    }
   }
 
   /**
    * Generic delete.
+   * Safe-fail: returns without error if Redis is unavailable.
    */
   async del(key: string): Promise<void> {
-    await this.client.del(key);
+    try {
+      await this.client.del(key);
+    } catch (err) {
+      this.logger.warn(`Redis del failed (degraded mode): ${err}`);
+    }
   }
 }

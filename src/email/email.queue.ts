@@ -37,14 +37,18 @@ export class EmailQueue {
       this.logger.warn(`Failed to check existing job for ${payload.to}: ${err}`);
     }
 
-    await this.emailQueue.add('send-welcome-email', payload, {
-      jobId,
-      attempts: 3, // Retry up to 3 times
-      backoff: {
-        type: 'exponential',
-        delay: 5000, // Wait 5s before first retry
-      },
-      removeOnComplete: true, // Keep Redis clean
-    });
+    try {
+      await this.emailQueue.add('send-welcome-email', payload, {
+        jobId,
+        attempts: 3, // Retry up to 3 times
+        backoff: {
+          type: 'exponential',
+          delay: 5000, // Wait 5s before first retry
+        },
+        removeOnComplete: true, // Keep Redis clean
+      });
+    } catch (err) {
+      this.logger.warn(`Failed to enqueue welcome email job (degraded mode): ${err}`);
+    }
   }
 }

@@ -34,14 +34,18 @@ export class NotificationsService {
       this.logger.warn(`Failed to check existing notification job for ${payload.email}: ${err}`);
     }
 
-    await this.notificationsQueue.add('welcome-email', payload, {
-      jobId,
-      attempts: 3, // Retry up to 3 times if it fails
-      backoff: {
-        type: 'exponential',
-        delay: 5000, // Wait 5s before first retry
-      },
-      removeOnComplete: true, // Keep Redis clean
-    });
+    try {
+      await this.notificationsQueue.add('welcome-email', payload, {
+        jobId,
+        attempts: 3, // Retry up to 3 times if it fails
+        backoff: {
+          type: 'exponential',
+          delay: 5000, // Wait 5s before first retry
+        },
+        removeOnComplete: true, // Keep Redis clean
+      });
+    } catch (err) {
+      this.logger.warn(`Failed to enqueue notification job (degraded mode): ${err}`);
+    }
   }
 }
