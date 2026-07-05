@@ -9,7 +9,7 @@ import { NotificationsProcessor } from './notifications.processor';
       name: 'notifications',
     }),
   ],
-  providers: [NotificationsService, NotificationsProcessor],
+  providers: [NotificationsService, ...(process.env.WORKER === 'true' ? [NotificationsProcessor] : [])],
   exports: [NotificationsService],
 })
 export class NotificationsModule {}
