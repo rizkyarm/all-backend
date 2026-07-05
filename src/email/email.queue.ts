@@ -20,8 +20,25 @@ export class EmailQueue {
    */
   async addWelcomeEmailJob(payload: SendEmailPayload) {
     this.logger.log(`Queueing ${payload.template} email to ${payload.to}`);
+    // Use a deterministic jobId per recipient to avoid enqueueing duplicate
+    // welcome emails when registrations are spammed. This reduces Redis
+    // request volume by preventing many duplicate job entries.
+    const jobId = `welcome:${payload.to}`;
+
+    try {
+      const existing = await this.emailQueue.getJob(jobId);
+      if (existing) {
+        this.logger.log(`Welcome email job already exists for ${payload.to}, skipping enqueue`);
+        return;
+      }
+    } catch (err) {
+      // If getJob fails for any reason, continue to add the job rather than
+      // blocking user flows — failure here is non-fatal.
+      this.logger.warn(`Failed to check existing job for ${payload.to}: ${err}`);
+    }
 
     await this.emailQueue.add('send-welcome-email', payload, {
+      jobId,
       attempts: 3, // Retry up to 3 times
       backoff: {
         type: 'exponential',

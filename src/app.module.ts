@@ -120,8 +120,9 @@ import * as crypto from 'crypto';
             maxRetriesPerRequest: null, // Required for BullMQ workers
             enableReadyCheck: false,   // Skip the initial INFO command
             connectTimeout: 10000,
-            // ⚡ Critical: set a small keepAlive to reduce idle connection overhead
-            keepAlive: 5000,
+            // ⚡ Reduce reconnect churn by increasing keepAlive (ms)
+            // Longer keepAlive reduces reconnects which lower Upstash request usage
+            keepAlive: 300000,
           },
           // ⚡ Prevent version check on every connection (saves ~1 Redis request per connection)
           skipVersionCheck: true,
