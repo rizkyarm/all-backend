@@ -29,8 +29,8 @@ export class HealthController {
       // Check Database Connection
       () => this.prisma.pingCheck('database', this.prismaService.client),
 
-      // Check if Memory Heap usage is below 150MB
-      () => this.memory.checkHeap('memory_heap', 150 * 1024 * 1024),
+      // Check if Memory Heap usage is below 350MB
+      () => this.memory.checkHeap('memory_heap', 350 * 1024 * 1024),
 
       // Check Disk Storage (Fail if > 90% used on root path)
       () =>

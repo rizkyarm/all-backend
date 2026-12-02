@@ -44,10 +44,6 @@ import * as crypto from 'crypto';
       isGlobal: true,
       validationSchema: envValidationSchema,
       cache: true,
-      validationOptions: {
-        allowUnknown: true,
-        abortEarly: true,
-      },
     }),
     ThrottlerModule.forRoot([
       {
@@ -72,7 +68,7 @@ import * as crypto from 'crypto';
         let host: string;
         let port: number;
         let password: string | undefined;
-        let tls = false;
+        let tls: boolean;
 
         if (redisUrl) {
           try {

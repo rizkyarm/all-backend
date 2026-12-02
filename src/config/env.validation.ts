@@ -43,4 +43,7 @@ export const envValidationSchema = Joi.object({
 
   // Frontend
   FRONTEND_URL: Joi.string().optional().default('*'),
+}).options({
+  allowUnknown: true,
+  abortEarly: true,
 });

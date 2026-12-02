@@ -12,20 +12,28 @@ import pg from 'pg';
 @Injectable()
 export class PrismaService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(PrismaService.name);
+  private readonly pool: pg.Pool;
   public readonly client: PrismaClient;
 
   constructor(private readonly configService: ConfigService) {
     const connectionString = this.buildConnectionString();
-    // SSL only for cloud databases (Supabase, Railway), not local/Docker PostgreSQL
     const isLocal =
       connectionString.includes('localhost') ||
       connectionString.includes('127.0.0.1') ||
-      connectionString.includes('@postgres:'); // Docker compose hostname
-    const pool = new pg.Pool({
+      connectionString.includes('@postgres:'); 
+    this.pool = new pg.Pool({
       connectionString,
+      max: 5, 
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
       ...(!isLocal ? { ssl: { rejectUnauthorized: false } } : {}),
     });
-    const adapter = new PrismaPg(pool);
+
+    this.pool.on('error', (err) => {
+      this.logger.error(`Unexpected PostgreSQL pool error: ${err.message}`);
+    });
+
+    const adapter = new PrismaPg(this.pool);
 
     this.client = new PrismaClient({ adapter });
   }
@@ -37,13 +45,12 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleDestroy() {
     await this.client.$disconnect();
+    await this.pool.end();
     this.logger.log('Prisma disconnected from the database');
   }
 
   /**
    * Build PostgreSQL connection string.
-   * Uses DATABASE_URL (Railway, Supabase) when available,
-   * falls back to individual DB_* vars (local Docker).
    */
   private buildConnectionString(): string {
     const databaseUrl = this.configService.get<string>('DATABASE_URL');

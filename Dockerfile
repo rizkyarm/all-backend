@@ -1,7 +1,7 @@
 # -----------------------------
 # Stage 1: Build the application
 # -----------------------------
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 
 # Install OpenSSL (Required by Prisma on Alpine Linux)
 RUN apk add --no-cache openssl
@@ -27,7 +27,7 @@ RUN npm run build
 # -----------------------------
 # Stage 2: Production image
 # -----------------------------
-FROM node:22-alpine AS production
+FROM node:24-alpine AS production
 
 # Install OpenSSL (Required by Prisma on Alpine Linux)
 RUN apk add --no-cache openssl
@@ -42,7 +42,7 @@ RUN chown node:node /usr/src/app
 # Copy package files with correct ownership
 COPY --chown=node:node package*.json ./
 
-RUN npm ci --omit=dev && npm install --no-save tsx prisma@^7.8.0
+RUN npm ci --omit=dev && npm install --no-save tsx prisma@^7.10.1
 
 # Copy Prisma schema, config, and generate client for production
 COPY --chown=node:node prisma ./prisma

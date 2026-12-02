@@ -1,4 +1,5 @@
 import { NestFactory, Reflector } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
@@ -9,13 +10,16 @@ import { Logger } from 'nestjs-pino';
 import { SnakeToCamelValidationPipe } from './common/pipes/snake-to-camel-validation.pipe';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+  });
   app.useLogger(app.get(Logger));
+
+  app.set('trust proxy', 1);
+  app.enableShutdownHooks();
 
   app.setGlobalPrefix('api/v1');
 
-  // Security: Helmet sets various HTTP headers to help protect the app
-  // Configure cross-origin policies to allow frontend requests
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
@@ -23,13 +27,11 @@ async function bootstrap() {
     }),
   );
 
-  // Security: Enable CORS with proper settings
-  // Note: credentials:true requires a specific origin, NOT '*'
   const frontendUrl = process.env.FRONTEND_URL;
   app.enableCors({
     origin: frontendUrl ? frontendUrl.split(',').map((u) => u.trim()) : '*',
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-    credentials: !!frontendUrl, // Only enable credentials when a specific origin is set
+    credentials: !!frontendUrl, 
     allowedHeaders: [
       'Content-Type',
       'Authorization',
@@ -53,7 +55,6 @@ async function bootstrap() {
   );
   app.useGlobalFilters(new HttpExceptionFilter());
 
-  // Setup Swagger (disabled in production to hide internal API structure)
   if (process.env.NODE_ENV !== 'production') {
     const config = new DocumentBuilder()
       .setTitle('API Documentation')
