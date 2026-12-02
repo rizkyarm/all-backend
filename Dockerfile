@@ -4,7 +4,7 @@
 FROM node:22-alpine AS builder
 
 # Install OpenSSL (Required by Prisma on Alpine Linux)
-RUN apk add --update --no-cache openssl
+RUN apk add --no-cache openssl
 
 # Create app directory
 WORKDIR /usr/src/app
@@ -30,7 +30,7 @@ RUN npm run build
 FROM node:22-alpine AS production
 
 # Install OpenSSL (Required by Prisma on Alpine Linux)
-RUN apk add --update --no-cache openssl
+RUN apk add --no-cache openssl
 
 # Set Node environment to production
 ENV NODE_ENV=production
@@ -42,8 +42,7 @@ RUN chown node:node /usr/src/app
 # Copy package files with correct ownership
 COPY --chown=node:node package*.json ./
 
-# Install ONLY production dependencies + tsx (needed by prisma.config.ts at runtime)
-RUN npm ci --omit=dev && npm install tsx
+RUN npm ci --omit=dev && npm install --no-save tsx prisma@^7.8.0
 
 # Copy Prisma schema, config, and generate client for production
 COPY --chown=node:node prisma ./prisma
@@ -68,6 +67,9 @@ USER node
 
 # Expose the application port
 EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD node -e "fetch('http://localhost:' + (process.env.PORT || 3000) + '/api/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 # Start the application (migrate → seed → start)
 CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed && node dist/main.js"]

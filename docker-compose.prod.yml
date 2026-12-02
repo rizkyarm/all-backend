@@ -15,6 +15,12 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data_prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-admin} -d ${POSTGRES_DB:-all_backend_prod}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
     networks:
       - backend_network
 
@@ -28,9 +34,14 @@ services:
     command: redis-server --appendonly yes
     # Optional: Expose port for debugging
     ports:
-      - "6379:6379"
+      - "${REDIS_EXTERNAL_PORT:-6380}:6379"
     volumes:
       - redis_data_prod:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 5
     networks:
       - backend_network
 
@@ -38,7 +49,7 @@ services:
   # 3. MinIO (S3 Compatible File Storage)
   # ----------------------------------------
   minio:
-    image: minio/minio:latest
+    image: alpine/minio:latest-release
     container_name: all_backend_minio_prod
     restart: always
     command: server /data --console-address ":9001"
@@ -92,13 +103,15 @@ services:
       - JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION:-7d}
       - FRONTEND_URL=${FRONTEND_URL:-*}
     depends_on:
-      - postgres
-      - redis
-      - minio
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
     networks:
       - backend_network
-    # Wait for postgres, then apply migrations and start the server
-    command: sh -c "sleep 3 && npx prisma migrate deploy && node dist/main.js"
+    command: sh -c "npx prisma migrate deploy && node dist/main.js"
 
 volumes:
   postgres_data_prod:

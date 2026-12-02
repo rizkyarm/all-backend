@@ -11,8 +11,14 @@ const connectionString =
   process.env.DATABASE_URL ||
   `postgresql://${process.env.DB_USERNAME}:${process.env.DB_PASSWORD}@${process.env.DB_HOST}:${process.env.DB_PORT}/${process.env.DB_DATABASE}?schema=public`;
 
-// Setup Prisma client with pg adapter
-const pool = new pg.Pool({ connectionString, ssl: { rejectUnauthorized: false } });
+const isLocal =
+  connectionString.includes('localhost') ||
+  connectionString.includes('127.0.0.1') ||
+  connectionString.includes('@postgres:');
+const pool = new pg.Pool({
+  connectionString,
+  ...(!isLocal ? { ssl: { rejectUnauthorized: false } } : {}),
+});
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 

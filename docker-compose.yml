@@ -12,6 +12,12 @@ services:
       - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U user_admin -d db_project']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
     networks:
       - app_network
 
@@ -21,15 +27,20 @@ services:
     container_name: nestjs-redis
     restart: always
     ports:
-      - '6379:6379'
+      - '${REDIS_EXTERNAL_PORT:-6380}:6379'
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 5
     networks:
       - app_network
 
   # Object Storage: MinIO
   minio:
-    image: minio/minio
+    image: alpine/minio:latest-release
     container_name: nestjs-minio
     restart: always
     ports:
@@ -80,14 +91,14 @@ services:
       FRONTEND_URL: '*'
     depends_on:
       postgres:
-        condition: service_started
+        condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
       minio:
         condition: service_started
     networks:
       - app_network
-    command: sh -c "sleep 3 && npx prisma migrate deploy && node dist/main.js"
+    command: sh -c "npx prisma migrate deploy && node dist/main.js"
 
   # Cloudflare Named Tunnel
   tunnel:
