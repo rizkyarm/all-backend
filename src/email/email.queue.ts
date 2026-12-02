@@ -28,13 +28,18 @@ export class EmailQueue {
     try {
       const existing = await this.emailQueue.getJob(jobId);
       if (existing) {
-        this.logger.log(`Welcome email job already exists for ${payload.to}, skipping enqueue`);
+        this.logger.log(
+          `Welcome email job already exists for ${payload.to}, skipping enqueue`,
+        );
         return;
       }
     } catch (err) {
       // If getJob fails for any reason, continue to add the job rather than
       // blocking user flows — failure here is non-fatal.
-      this.logger.warn(`Failed to check existing job for ${payload.to}: ${err}`);
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(
+        `Failed to check existing job for ${payload.to}: ${msg}`,
+      );
     }
 
     try {
@@ -48,7 +53,10 @@ export class EmailQueue {
         removeOnComplete: true, // Keep Redis clean
       });
     } catch (err) {
-      this.logger.warn(`Failed to enqueue welcome email job (degraded mode): ${err}`);
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(
+        `Failed to enqueue welcome email job (degraded mode): ${msg}`,
+      );
     }
   }
 }

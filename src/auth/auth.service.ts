@@ -77,7 +77,8 @@ export class AuthService {
         context: { name: user.name || 'User' },
       });
     } catch (err) {
-      this.logger.warn(`Failed to queue welcome email (degraded mode): ${err}`);
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`Failed to queue welcome email (degraded mode): ${msg}`);
     }
 
     this.logger.log(`User registered: ${user.email}`);
