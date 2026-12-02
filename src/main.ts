@@ -30,7 +30,12 @@ async function bootstrap() {
     origin: frontendUrl ? frontendUrl.split(',').map((u) => u.trim()) : '*',
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: !!frontendUrl, // Only enable credentials when a specific origin is set
-    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Correlation-Id'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'Accept',
+      'X-Correlation-Id',
+    ],
     preflightContinue: false,
     optionsSuccessStatus: 204,
   });

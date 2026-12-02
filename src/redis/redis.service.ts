@@ -40,7 +40,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly configService: ConfigService) {
     const redisUrl = this.configService.get<string>('REDIS_URL');
     // REDIS_PASSWORD from env overrides password from URL
-    const envPassword = this.configService.get<string>('REDIS_PASSWORD') || undefined;
+    const envPassword =
+      this.configService.get<string>('REDIS_PASSWORD') || undefined;
 
     let host: string;
     let port: number;
@@ -80,7 +81,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       // Stop retrying after 5 attempts to avoid hammering Upstash when limit is reached
       retryStrategy: (times) => {
         if (times > 5) {
-          this.logger.warn('Redis retry limit reached (5 attempts). Giving up to conserve Upstash quota.');
+          this.logger.warn(
+            'Redis retry limit reached (5 attempts). Giving up to conserve Upstash quota.',
+          );
           return null; // Stop retrying
         }
         return Math.min(times * 50, 2000);
@@ -114,7 +117,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.client.set(`bl:${token}`, '1', 'EX', ttlSeconds);
     } catch (err) {
-      this.logger.warn(`Redis blacklistToken failed (degraded mode): ${err}`);
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`Redis blacklistToken failed (degraded mode): ${msg}`);
     }
   }
 
@@ -127,7 +131,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       const result = await this.client.get(`bl:${token}`);
       return result !== null;
     } catch (err) {
-      this.logger.warn(`Redis isTokenBlacklisted failed (degraded mode): ${err}`);
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(
+        `Redis isTokenBlacklisted failed (degraded mode): ${msg}`,
+      );
       return false;
     }
   }
@@ -144,7 +151,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
         await this.client.set(key, value);
       }
     } catch (err) {
-      this.logger.warn(`Redis set failed (degraded mode): ${err}`);
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`Redis set failed (degraded mode): ${msg}`);
     }
   }
 
@@ -156,7 +164,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     try {
       return await this.client.get(key);
     } catch (err) {
-      this.logger.warn(`Redis get failed (degraded mode): ${err}`);
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`Redis get failed (degraded mode): ${msg}`);
       return null;
     }
   }
@@ -169,7 +178,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.client.del(key);
     } catch (err) {
-      this.logger.warn(`Redis del failed (degraded mode): ${err}`);
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`Redis del failed (degraded mode): ${msg}`);
     }
   }
 }

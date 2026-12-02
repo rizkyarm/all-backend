@@ -138,7 +138,7 @@ export class StorageService implements OnModuleInit {
           });
 
         if (error) throw error;
-        return data!.path;
+        return data.path;
       }
 
       const command = new PutObjectCommand({
@@ -166,7 +166,7 @@ export class StorageService implements OnModuleInit {
           .createSignedUrl(key, expiresIn);
 
         if (error) throw error;
-        return data!.signedUrl;
+        return data.signedUrl;
       }
 
       const command = new GetObjectCommand({
@@ -192,7 +192,7 @@ export class StorageService implements OnModuleInit {
           .download(key);
 
         if (error) throw error;
-        return Buffer.from(await data!.arrayBuffer());
+        return Buffer.from(await data.arrayBuffer());
       }
 
       const command = new GetObjectCommand({

@@ -17,7 +17,10 @@ import { EmailProcessor } from './email.processor';
       },
     }),
   ],
-  providers: [EmailQueue, ...(process.env.WORKER === 'true' ? [EmailProcessor] : [])],
+  providers: [
+    EmailQueue,
+    ...(process.env.WORKER === 'true' ? [EmailProcessor] : []),
+  ],
   exports: [EmailQueue],
 })
 export class EmailModule {}

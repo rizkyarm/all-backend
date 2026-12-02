@@ -120,6 +120,9 @@ export class FilesService {
       svg: 'image/svg+xml',
       pdf: 'application/pdf',
     };
-    return { buffer, mimetype: mimeMap[ext || ''] || 'application/octet-stream' };
+    return {
+      buffer,
+      mimetype: mimeMap[ext || ''] || 'application/octet-stream',
+    };
   }
 }

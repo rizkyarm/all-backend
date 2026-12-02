@@ -84,8 +84,7 @@ import * as crypto from 'crypto';
               decodeURIComponent(parsed.password || '') ||
               undefined;
             tls =
-              parsed.protocol === 'rediss:' ||
-              parsed.protocol === 'redis+tls:';
+              parsed.protocol === 'rediss:' || parsed.protocol === 'redis+tls:';
           } catch {
             // Invalid REDIS_URL — fall back to REDIS_HOST/REDIS_PORT
             console.warn(
@@ -118,7 +117,7 @@ import * as crypto from 'crypto';
             ...(tls ? { tls: {} } : {}),
             // Connection pooling — reuse connections to reduce Redis request count
             maxRetriesPerRequest: null, // Required for BullMQ workers
-            enableReadyCheck: false,   // Skip the initial INFO command
+            enableReadyCheck: false, // Skip the initial INFO command
             connectTimeout: 10000,
             // ⚡ Reduce reconnect churn by increasing keepAlive (ms)
             // Longer keepAlive reduces reconnects which lower Upstash request usage

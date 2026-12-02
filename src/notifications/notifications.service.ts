@@ -27,11 +27,16 @@ export class NotificationsService {
     try {
       const existing = await this.notificationsQueue.getJob(jobId);
       if (existing) {
-        this.logger.log(`Welcome notification job already exists for ${payload.email}, skipping enqueue`);
+        this.logger.log(
+          `Welcome notification job already exists for ${payload.email}, skipping enqueue`,
+        );
         return;
       }
     } catch (err) {
-      this.logger.warn(`Failed to check existing notification job for ${payload.email}: ${err}`);
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(
+        `Failed to check existing notification job for ${payload.email}: ${msg}`,
+      );
     }
 
     try {
@@ -45,7 +50,10 @@ export class NotificationsService {
         removeOnComplete: true, // Keep Redis clean
       });
     } catch (err) {
-      this.logger.warn(`Failed to enqueue notification job (degraded mode): ${err}`);
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(
+        `Failed to enqueue notification job (degraded mode): ${msg}`,
+      );
     }
   }
 }
